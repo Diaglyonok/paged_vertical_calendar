@@ -134,21 +134,26 @@ class _PagedVerticalCalendarState extends State<PagedVerticalCalendar> {
   final Key downListKey = UniqueKey();
   late bool hideUp;
 
+  /// The month the lists grow from, fixed for the life of the calendar: each
+  /// page is "this month + N", so a later [PagedVerticalCalendar.initialDate]
+  /// (a parent passing the picked date) would make the next pages skip or
+  /// repeat months.
+  late final DateTime _anchor = widget.initialDate;
+
   @override
   void initState() {
     super.initState();
 
-    if (widget.minDate != null &&
-        widget.initialDate.isBefore(widget.minDate!)) {
+    if (widget.minDate != null && _anchor.isBefore(widget.minDate!)) {
       throw ArgumentError("initialDate cannot be before minDate");
     }
 
-    if (widget.maxDate != null && widget.initialDate.isAfter(widget.maxDate!)) {
+    if (widget.maxDate != null && _anchor.isAfter(widget.maxDate!)) {
       throw ArgumentError("initialDate cannot be after maxDate");
     }
 
     hideUp = !(widget.minDate == null ||
-        !widget.minDate!.isSameMonth(widget.initialDate));
+        !widget.minDate!.isSameMonth(_anchor));
 
     _pagingReplyUpController = PagingController<int, Month>(
       firstPageKey: 0,
@@ -173,7 +178,7 @@ class _PagedVerticalCalendarState extends State<PagedVerticalCalendar> {
       _pagingReplyUpController.refresh();
 
       hideUp = !(widget.minDate == null ||
-          !widget.minDate!.isSameMonth(widget.initialDate));
+          !widget.minDate!.isSameMonth(_anchor));
     }
   }
 
@@ -192,8 +197,7 @@ class _PagedVerticalCalendarState extends State<PagedVerticalCalendar> {
   void _fetchUpPage(int pageKey) async {
     try {
       final month = DateUtils.getMonth(
-        DateTime(widget.initialDate.year,
-            widget.initialDate.month - (1 * (widget.reverse ? -1 : 1)), 1),
+        DateTime(_anchor.year, _anchor.month - (1 * (widget.reverse ? -1 : 1)), 1),
         widget.minDate,
         pageKey,
         !widget.reverse,
@@ -222,7 +226,7 @@ class _PagedVerticalCalendarState extends State<PagedVerticalCalendar> {
   void _fetchDownPage(int pageKey) async {
     try {
       final month = DateUtils.getMonth(
-        DateTime(widget.initialDate.year, widget.initialDate.month, 1),
+        DateTime(_anchor.year, _anchor.month, 1),
         widget.maxDate,
         pageKey,
         widget.reverse,
